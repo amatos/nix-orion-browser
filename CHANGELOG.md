@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+---
+
+## 0.3.0
+
 ### Added
 
 - Initial release: `flake.nix`, `package.nix`, `sources.json`, and

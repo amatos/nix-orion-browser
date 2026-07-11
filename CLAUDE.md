@@ -36,9 +36,11 @@ usable standalone by anyone with NixOS + Flatpak.
 - The launcher's `flatpak install`/`flatpak run` invocations are `--user`
   scoped intentionally — no system-wide Flatpak install, so no root/polkit
   prompt is needed at first launch.
-- Releases use CalVer (`yy.mm.release`), matching `nixie`'s convention, since
-  this repo is consumed the same way. Reset the counter each month; commits
-  are Conventional Commits, GPG-signed.
+- Releases are tagged with the upstream Orion version they package (e.g.
+  `0.3.0`), not CalVer — this repo tracks a single upstream artifact, so its
+  version should say which one, not when it was cut. Tags are GPG-signed
+  (`git tag -s <version> -m "Release <version>"`); commits are Conventional
+  Commits, GPG-signed.
 
 ## Before making changes
 
