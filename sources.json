@@ -1,0 +1,16 @@
+{
+  "version": "0.3.0",
+  "appId": "com.kagi.OrionGtk",
+  "x86_64-linux": {
+    "url": "https://cdn.kagi.com/downloads/oriongtk.0.3.0.flatpak",
+    "hash": "sha256-0NOWPS2Yv5NpnTxqsiMvshHFyTyDotPi964/2og/bCw="
+  },
+  "aarch64-linux": {
+    "url": "https://cdn.kagi.com/downloads/oriongtk.0.3.0.arm.flatpak",
+    "hash": "sha256-Z8IKaRdkLLi7pFZh4gGF4Oy8RP43vJkeCH/bBIzqH8M="
+  },
+  "icon": {
+    "url": "https://browser.kagi.com/press-kit/icon-main-logo.png",
+    "hash": "sha256-dINt5zkw2kCR7U3GvCGV0EBtqLWC7vg3H3LPeCbpwKI="
+  }
+}

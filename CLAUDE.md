@@ -1,3 +1,51 @@
 # CLAUDE.md
 
-See [AGENTS.md](./AGENTS.md) for project instructions.
+This file provides guidance to Claude Code when working with code in this
+repository.
+
+## Project purpose
+
+A NixOS flake that packages Orion Browser (Kagi, proprietary, WebKit-based)
+for Linux. Orion ships no first-party AppImage/deb/rpm on Linux — only a
+standalone `.flatpak` bundle not published on Flathub — so this flake
+hash-pins that bundle at build time and wraps it in a launcher that installs
+it into the user's Flatpak store on first run. Consumed by `nixie`
+(`github:amatos/nixie`) on the `gammu` host via `nixosModules.default`, but
+usable standalone by anyone with NixOS + Flatpak.
+
+## Layout
+
+- `flake.nix` — exposes `packages.<system>.default` and `nixosModules.default`
+- `package.nix` — the derivation: `fetchurl` for the bundle + icon (both
+  hash-pinned), a `writeShellScriptBin` launcher, a desktop entry, joined via
+  `symlinkJoin`
+- `sources.json` — single source of truth for `version`, `appId`, and the
+  per-system bundle `url`/`hash`, plus the icon `url`/`hash`
+- `modules/default.nix` — `services.orion-browser.enable`; turns on
+  `services.flatpak` and adds the package to `environment.systemPackages`
+
+## Conventions
+
+- Bump releases by editing `sources.json` only — never hardcode
+  version/URL/hash elsewhere. See README.md "Updating to a new Orion release"
+  for the exact steps (`nix-prefetch-url` + `nix hash to-sri`).
+- Pin bundle URLs to the versioned filename on `cdn.kagi.com`
+  (`oriongtk.<version>.flatpak`), not the `latest.flatpak` alias — the alias
+  is useful only for *discovering* the current version's real URL, not as a
+  stable fetch target for a hash-pinned derivation.
+- The launcher's `flatpak install`/`flatpak run` invocations are `--user`
+  scoped intentionally — no system-wide Flatpak install, so no root/polkit
+  prompt is needed at first launch.
+- Releases use CalVer (`yy.mm.release`), matching `nixie`'s convention, since
+  this repo is consumed the same way. Reset the counter each month; commits
+  are Conventional Commits, GPG-signed.
+
+## Before making changes
+
+- If a change is Orion-version-specific, it almost certainly only touches
+  `sources.json`.
+- If a change is about *how* installation/launch works, it's in
+  `package.nix`'s `launcher` script.
+- If a change is about how the NixOS option surface looks, it's in
+  `modules/default.nix` — keep it a single `enable` toggle rather than
+  growing bespoke options until a real second consumer needs one.

@@ -1,0 +1,4 @@
+# Nix dev tooling artifacts — matches nixie's .gitignore
+/.direnv
+/result
+/.claude
