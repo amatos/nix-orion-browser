@@ -16,9 +16,9 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: DeterminateSystems/nix-installer-action@v14
+      - uses: DeterminateSystems/nix-installer-action@v22
 
       # https://orionbrowser.com/download/latest.flatpak always redirects to
       # the current release's real, versioned URL on cdn.kagi.com — same
@@ -94,7 +94,7 @@ jobs:
       # weekly flake.lock bumps.
       - name: Open pull request
         if: steps.resolve.outputs.update == 'true'
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           commit-message: "chore(sources): bump Orion Browser to ${{ steps.resolve.outputs.version }}"
