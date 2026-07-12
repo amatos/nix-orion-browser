@@ -1,0 +1,114 @@
+name: Update Orion Browser
+
+on:
+  schedule:
+    # Daily. Offset from the hour to avoid GitHub Actions' top-of-hour
+    # scheduling congestion.
+    - cron: "23 7 * * *"
+  # Allow triggering manually from the Actions tab.
+  workflow_dispatch:
+
+jobs:
+  update-sources:
+    name: Check for new Orion release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: DeterminateSystems/nix-installer-action@v14
+
+      # https://orionbrowser.com/download/latest.flatpak always redirects to
+      # the current release's real, versioned URL on cdn.kagi.com — same
+      # resolution README.md "Updating to a new Orion release" step 1 does
+      # by hand.
+      - name: Resolve latest Orion release
+        id: resolve
+        run: |
+          set -euo pipefail
+          x86_64_url=$(curl -sfI -o /dev/null -w '%{url_effective}' -L \
+            "https://orionbrowser.com/download/latest.flatpak")
+
+          version=$(echo "$x86_64_url" \
+            | grep -oE 'oriongtk\.[0-9]+(\.[0-9]+)*\.flatpak$' \
+            | grep -oE '[0-9]+(\.[0-9]+)*')
+          if [ -z "$version" ]; then
+            echo "::error::Could not parse version from resolved URL: $x86_64_url"
+            exit 1
+          fi
+
+          current_version=$(jq -r '.version' sources.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "current_version=$current_version" >> "$GITHUB_OUTPUT"
+          echo "x86_64_url=$x86_64_url" >> "$GITHUB_OUTPUT"
+
+          if [ "$version" = "$current_version" ]; then
+            echo "update=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "update=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Orion's aarch64 bundle has always been published at the x86_64
+      # filename with an extra .arm segment before .flatpak (see CLAUDE.md
+      # and package.nix) — there's no separate "latest" alias for it to
+      # resolve independently, so the derived URL is verified with a HEAD
+      # request before it's trusted for hashing.
+      - name: Update sources.json
+        if: steps.resolve.outputs.update == 'true'
+        run: |
+          set -euo pipefail
+          version="${{ steps.resolve.outputs.version }}"
+          x86_64_url="${{ steps.resolve.outputs.x86_64_url }}"
+          aarch64_url="${x86_64_url%.flatpak}.arm.flatpak"
+
+          if ! curl -sfI -o /dev/null "$aarch64_url"; then
+            echo "::error::Derived aarch64 URL does not resolve: $aarch64_url"
+            exit 1
+          fi
+
+          x86_64_hash=$(nix hash to-sri --type sha256 \
+            "$(nix-prefetch-url --type sha256 "$x86_64_url" 2>/dev/null | tail -1)")
+          aarch64_hash=$(nix hash to-sri --type sha256 \
+            "$(nix-prefetch-url --type sha256 "$aarch64_url" 2>/dev/null | tail -1)")
+
+          jq \
+            --arg version "$version" \
+            --arg x86_64_url "$x86_64_url" \
+            --arg x86_64_hash "$x86_64_hash" \
+            --arg aarch64_url "$aarch64_url" \
+            --arg aarch64_hash "$aarch64_hash" \
+            '.version = $version
+             | .["x86_64-linux"].url = $x86_64_url
+             | .["x86_64-linux"].hash = $x86_64_hash
+             | .["aarch64-linux"].url = $aarch64_url
+             | .["aarch64-linux"].hash = $aarch64_hash' \
+            sources.json > sources.json.tmp
+          mv sources.json.tmp sources.json
+
+      # Opens a PR rather than pushing to main directly: CLAUDE.md requires
+      # every commit to be GPG-signed, and CI has no signing key to do that
+      # with. Merging the PR through the GitHub UI produces a GitHub-signed
+      # merge commit instead — the same pattern flake-update.yml uses for
+      # weekly flake.lock bumps.
+      - name: Open pull request
+        if: steps.resolve.outputs.update == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: "chore(sources): bump Orion Browser to ${{ steps.resolve.outputs.version }}"
+          title: "chore(sources): bump Orion Browser to ${{ steps.resolve.outputs.version }}"
+          body: |
+            Automated update: Orion Browser
+            ${{ steps.resolve.outputs.current_version }} → ${{ steps.resolve.outputs.version }}.
+
+            Resolved from https://orionbrowser.com/download/latest.flatpak.
+
+            - [ ] Update `CHANGELOG.md`
+            - [ ] Tag a signed release after merging (see CLAUDE.md "Releases")
+          branch: orion-update/${{ steps.resolve.outputs.version }}
+          delete-branch: true
+          labels: |
+            orion-update
+            automated

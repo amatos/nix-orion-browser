@@ -23,12 +23,24 @@ usable standalone by anyone with NixOS + Flatpak.
   per-system bundle `url`/`hash`, plus the icon `url`/`hash`
 - `modules/default.nix` — `services.orion-browser.enable`; turns on
   `services.flatpak` and adds the package to `environment.systemPackages`
+- `.github/workflows/update-orion.yml` — daily cron that resolves
+  `latest.flatpak`, and if the version changed, hashes both platform
+  bundles and opens a PR updating `sources.json` (see below)
 
 ## Conventions
 
 - Bump releases by editing `sources.json` only — never hardcode
   version/URL/hash elsewhere. See README.md "Updating to a new Orion release"
-  for the exact steps (`nix-prefetch-url` + `nix hash to-sri`).
+  for the exact steps (`nix-prefetch-url` + `nix hash to-sri`); the daily
+  `update-orion.yml` workflow automates that exact procedure and opens a PR
+  rather than pushing to `main` directly, since CI has no GPG key to sign a
+  commit with — merging the PR through the GitHub UI produces a
+  GitHub-signed merge commit instead, satisfying the signed-commits
+  requirement below without exposing a signing key to CI. The aarch64 URL is
+  derived by string substitution on the resolved x86_64 URL (no independent
+  "latest" alias exists for it) and verified with a HEAD request before
+  being trusted. Merging the PR does not tag a release or touch
+  `CHANGELOG.md` — both remain manual, signed steps per "Releases" below.
 - Pin bundle URLs to the versioned filename on `cdn.kagi.com`
   (`oriongtk.<version>.flatpak`), not the `latest.flatpak` alias — the alias
   is useful only for *discovering* the current version's real URL, not as a

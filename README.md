@@ -60,6 +60,10 @@ environments) must be active for the launcher to work.
 
 ## Updating to a new Orion release
 
+A daily GitHub Actions workflow (`.github/workflows/update-orion.yml`) does
+this automatically and opens a PR when a new version is detected. The steps
+below are for a manual update (e.g. to fix a bad automated bump).
+
 1. Find the new version's download URLs from
    <https://orionbrowser.com/platforms/linux> (or `curl -sIL
    https://orionbrowser.com/download/latest.flatpak` to resolve the current
