@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+### Deprecated
+
+- Retired the project. Kagi stopped work on Orion for Linux. Its last
+  update came out on 2026-10-02, so `0.3.0` is the final packaged version.
+
 ### Added
 
 - Daily GitHub Actions workflow (`update-orion.yml`) that polls

@@ -1,5 +1,12 @@
 # nix-orion-browser
 
+> [!WARNING]
+> **Retired.** Kagi stopped work on Orion for Linux. The last update came
+> out on October 2, 2026. Security holes in the pinned `0.3.0` bundle will
+> not get fixed. Kagi posted the code as a
+> [public archive](https://github.com/kagisearch/orion-linux). No one
+> maintains this flake, and the repository is archived. Don't use it.
+
 A Nix flake that packages [Orion Browser](https://orionbrowser.com) (Kagi's
 WebKit-based browser) for NixOS.
 
